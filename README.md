@@ -20,10 +20,13 @@ No robot at hand? Practice mode gives you a robot on the screen, with sensors, w
 - **Line following** with your own P, I and D values
 - **Wheel speed control** with PID, for robots that drift or slow down on slopes
 - **Practice mode** with six ready lines, or a line you draw yourself
+- **Your own stage:** put a picture of a competition mat, a drawing or a photo of your floor on the practice mat, at its real size. The sensors read the picture.
 - **Tune for this line:** measures the line and its corners, tries about 2,000 PID and speed settings, and keeps the fastest one that stays on the line (practice mode only)
 - **Your own robot on the screen**, from a photo that never leaves your browser
 
 ![A line after tuning. Green is fast, orange is slow.](tuning.png)
+
+![The robot following a line on an uploaded stage](stage.png)
 
 ## Start
 
@@ -77,7 +80,7 @@ All the details are in the [manual](Robot%20Joystick%20manual.docx).
 
 ## Status and safety
 
-Version 17 was checked on simulated robots and controllers, **not on real hardware**. For your first drive, lift the wheels off the floor and keep Space within reach. If you try it on a real kit, please open an issue and say what worked and what did not.
+Version 18 was checked on simulated robots and controllers, **not on real hardware**. For your first drive, lift the wheels off the floor and keep Space within reach. If you try it on a real kit, please open an issue and say what worked and what did not.
 
 Most kits brake by themselves if the connection drops. WeDo 2.0, NXT, the DUPLO train and train motors on the City hub may keep going, so stay close to them. On the first WeDo, pull the USB cable if a motor keeps running.
 

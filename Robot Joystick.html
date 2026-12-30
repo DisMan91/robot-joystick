@@ -248,6 +248,11 @@ dialog::backdrop{background:rgb(28 34 38 / .6)}
 .splash-lcd{background:var(--lcd);color:var(--lcd-ink);font-family:"Silkscreen",monospace;font-size:16px;line-height:1;padding:10px 14px;border-radius:3px;box-shadow:inset 0 0 0 2px #8f9b81;display:flex;align-items:center;gap:16px}
 .blocks{display:flex;gap:3px}.blocks i{width:11px;height:14px;background:#aab69b}.blocks i.on{background:var(--lcd-ink)}
 @media (prefers-reduced-motion:reduce){#splashMark .stick,#splashMark .eyes{animation:none;transform:none}#splashMark .stick{transform:rotate(20deg)}}
+
+.studio #stageView{aspect-ratio:auto;height:auto;margin-top:16px;background:#d3d9db}
+.stage-set{display:flex;flex-wrap:wrap;align-items:center;gap:10px 20px;margin-top:12px}
+.stage-set input[type=number]{width:90px;padding:5px 8px;border:1px solid #9aa4aa;border-radius:4px;font:inherit;margin:0 4px}
+.stage-set .tick{display:flex;align-items:center;gap:8px;cursor:pointer}.stage-set .tick input{width:17px;height:17px;margin:0;accent-color:var(--pin)}
 </style>
 </head>
 <body>
@@ -301,7 +306,7 @@ dialog::backdrop{background:rgb(28 34 38 / .6)}
       </div>
     <div class="floor-bar" id="floorBar">
       <div class="tuned" id="tuned" role="status" hidden><p id="tunedText"></p><progress id="tunedBar" max="1" value="0"></progress><button class="tiny" id="tunedOff">Back to my own values</button></div>
-      <span id="lineTools" hidden><label>Line <select id="trackPick"></select></label><button class="small solid" id="btnTune">Tune for this line</button><button class="small" id="btnPen"></button><label class="tickbox"><input type="checkbox" id="wideMat">Bigger mat</label></span>
+      <span id="lineTools" hidden><label>Line <select id="trackPick"></select></label><button class="small solid" id="btnTune">Tune for this line</button><button class="small" id="btnPen"></button><button class="small" id="btnStage"></button><label class="tickbox"><input type="checkbox" id="wideMat">Bigger mat</label></span>
       <span class="right" id="robotTools"><button class="small" id="btnOnLine" hidden>Put on the line</button><button class="small" id="btnHome" hidden>Back to start</button><button class="small" id="btnDrawing" hidden></button><button class="small" id="btnPhoto"></button></span>
       <span class="soft" id="penHint" hidden>Stay inside the dashed box, so the robot fits.</span><span class="right" id="penTools" hidden><button class="small" id="penUndo">Undo</button><button class="small" id="penClear">Clear all</button><button class="small solid" id="penDone">Done</button></span>
     </div>
@@ -421,6 +426,8 @@ dialog::backdrop{background:rgb(28 34 38 / .6)}
     <li>D calms the wobble. Raise it in small steps after P.</li>
     <li>I corrects a steady pull to one side. Keep it small.</li>
     <li>Tune for this line measures the line and its corners on the practice mat, tries thousands of PID and speed values and keeps the fastest ones that stay on the line. It works in practice mode only.</li>
+    <li>Use my own stage puts your own picture on the mat, such as a competition mat or a photo of your floor. Type its real width, so the robot has the right size. Line following and Tune for this line work on a dark line on a lighter floor.</li>
+    <li>In practice mode you can drag the robot anywhere on the mat, and turn it with the round handle in front of it.</li>
     <li>To practise hard turns, press Practise without a robot, then pick another line under the mat or draw your own. Sharp corners need a lower speed and a higher P.</li>
     <li>Start slowly. Over Bluetooth the robot reacts later than over a cable, so it needs a lower speed.</li>
   </ul>
@@ -429,7 +436,22 @@ dialog::backdrop{background:rgb(28 34 38 / .6)}
     <li>Most kits get drive commands that last under a second. If the link drops or this window closes, they brake on their own. The steps for a kit say so if it cannot do that.</li>
     <li>Every robot also stops when you switch to another window or the controller disconnects. Let go of the sticks and keys and it is ready again.</li>
   </ul>
-  <p class="soft version">Robot Joystick version 17</p>
+  <p class="soft version">Robot Joystick version 18</p>
+</div></dialog>
+<dialog id="stageBox" aria-labelledby="stageTitle"><div class="help studio">
+  <h2 id="stageTitle">Use my own stage</h2>
+  <p>Choose a picture of a competition mat, a drawing, or a photo of your floor taken from straight above. The robot drives on it, and its light sensor and line tracker read the picture. It stays in this browser.</p>
+  <input type="file" id="stageFile" accept="image/*" aria-label="Choose a picture of your stage">
+  <div id="stageTools" hidden>
+    <canvas id="stageView" width="640" height="320" role="img" aria-label="Preview of your stage with the robot on it"></canvas>
+    <div class="stage-set">
+      <label>Width of the stage <input type="number" id="stageWide" min="30" max="600" step="0.1" inputmode="decimal"> cm</label><span class="soft" id="stageHigh"></span>
+      <label class="tick"><input type="checkbox" id="stageWalls" checked>Walls around the edge</label><button class="small" id="stageTurn">Turn the picture</button>
+    </div>
+    <p class="soft">The robot is shown at its real size. If it looks too big or too small, change the width.</p>
+  </div>
+  <p id="stageNote" role="status"></p>
+  <div class="studio-end"><button class="small" id="stageDelete" hidden>Delete my stage</button><button class="small" id="stageCancel">Cancel</button><button class="small solid" id="stageUse">Use this stage</button></div>
 </div></dialog>
 <dialog id="photo" aria-labelledby="photoTitle"><div class="help studio">
   <h2 id="photoTitle">Use a photo of your robot</h2>
@@ -1581,7 +1603,7 @@ const Auto = {
    ========================================================================== */
 const Lines = (() => {
   const HALF = 0.92;                                           // half the width of a line
-  const NAMES = { oval: 'Oval', bends: 'Soft bends', corners: 'Sharp corners', zigzag: 'Zigzag', hairpins: 'Tight U-turns', eight: 'Figure eight', own: 'My own line' };
+  const NAMES = { oval: 'Oval', bends: 'Soft bends', corners: 'Sharp corners', zigzag: 'Zigzag', hairpins: 'Tight U-turns', eight: 'Figure eight', own: 'My own line', stage: 'My own stage' };
   /** A smooth closed curve through these points. */
   function curve(p) {
     const out = [], n = p.length, at = i => p[(i + n) % n];
@@ -1719,6 +1741,7 @@ class Course {
   }
   /** What the sensor would say: { type, value } with black 0 and white 1, or a tracker's -1 to 1. */
   sense(kind, x, y, a) {
+    if (this.picture) return this.picture.sense(kind, x, y, a);                   // the user's own stage
     if (kind !== 'line') return Math.max(0, Math.min(1, (this.off(x, y) - this.half + this.edge / 2) / this.edge));
     let sum = 0, dark = 0; const c = Math.cos(a), s = Math.sin(a);
     for (let u = -3.6; u <= 3.61; u += 0.6) { const d = Math.max(0, Math.min(1, (this.half - this.off(x - s * u, y + c * u) + 0.3) / 0.6)); sum += d * u; dark += d; }
@@ -1913,6 +1936,158 @@ const Tuner = {
     return { ...found[0], tried, sure: false };
   },
 };
+
+/* ==========================================================================
+   The user's own stage: a picture on the practice mat.
+   The sensors read how bright the picture is under them. The dark line in it
+   is found and measured, so the robot can be put on it and tuned for it.
+   Lengths are centimetres from the middle of the stage, x right and y down.
+   ========================================================================== */
+class Stage {
+  static CELL = 0.2;                                             // the picture is read at 2 mm
+  /** gray: brightness 0 to 1 of w by h dots. wide: how many centimetres those w dots are in real life. */
+  constructor(gray, w, h, wide) {
+    Object.assign(this, { w, h, W: wide, H: wide * h / w, dots: w / wide });
+    this.gray = Stage.blur(this.even(gray), w, h, Math.round(this.dots * 0.3));        // a light sensor sees a spot of about 1 cm
+    this.map(); this.line = null; this.half = Lines.HALF; this.edge = 1.2; this.black = 0; this.white = 1; this.edits = 0;
+  }
+  static blur(src, w, h, r) {
+    if (r < 1) return src;
+    for (let n = 0; n < 2; n++) for (const [len, rows, a, b] of [[w, h, 1, w], [h, w, w, 1]]) {
+      const out = new Float32Array(src.length), size = 2 * r + 1;
+      for (let j = 0; j < rows; j++) {
+        const o = j * b, at = i => src[o + Math.max(0, Math.min(len - 1, i)) * a]; let sum = 0; for (let i = -r; i <= r; i++) sum += at(i);
+        for (let i = 0; i < len; i++) { out[o + i * a] = sum / size; sum += at(i + r + 1) - at(i - r); }
+      }
+      src = out;
+    }
+    return src;
+  }
+  /** A photo is lighter near the lamp. A robot brings its own light, so even that out, and stretch from black to white. */
+  even(gray) {
+    const { w, h } = this, tile = Math.max(8, Math.round(this.dots * 22)), nx = Math.max(1, Math.round(w / tile)), ny = Math.max(1, Math.round(h / tile)), light = [];
+    const share = (list, q) => { list.sort((a, b) => a - b); return list[Math.min(list.length - 1, Math.floor(list.length * q))]; }, skip = Math.max(1, Math.round(Math.sqrt(w * h / 40000)));
+    const some = (x0, x1, y0, y1, s) => { const l = []; for (let y = y0; y < y1; y += s) for (let x = x0; x < x1; x += s) l.push(gray[y * w + x]); return l; };
+    const top = share(some(0, w, 0, h, skip), 0.93);
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) light.push(Math.max(top * 0.55, share(some(Math.floor(i * w / nx), Math.floor((i + 1) * w / nx), Math.floor(j * h / ny), Math.floor((j + 1) * h / ny), Math.max(1, Math.round(tile / 50))), 0.9)));
+    const out = new Float32Array(w * h);
+    for (let y = 0; y < h; y++) {
+      const v = Math.max(0, Math.min(ny - 1, (y + 0.5) / h * ny - 0.5)), j = Math.min(ny - 1, Math.floor(v)), jj = Math.min(ny - 1, j + 1), b = v - j;
+      for (let x = 0; x < w; x++) {
+        const u = Math.max(0, Math.min(nx - 1, (x + 0.5) / w * nx - 0.5)), i = Math.floor(u), ii = Math.min(nx - 1, i + 1), a = u - i;
+        out[y * w + x] = gray[y * w + x] / Math.max(0.02, (light[j * nx + i] * (1 - a) + light[j * nx + ii] * a) * (1 - b) + (light[jj * nx + i] * (1 - a) + light[jj * nx + ii] * a) * b);
+      }
+    }
+    const low = Math.min(0.55, share(Array.from({ length: 40000 }, (_, i) => out[Math.floor(i * out.length / 40000)]), 0.01));
+    for (let i = 0; i < out.length; i++) out[i] = Math.max(0, Math.min(1, (out[i] - low) / (0.97 - low)));
+    return out;
+  }
+  /** Brightness under a sensor, 0 black to 1 white. Next to the stage it is white. */
+  light(x, y) {
+    const { w, h, gray } = this, u = (x + this.W / 2) * this.dots - 0.5, v = (y + this.H / 2) * this.dots - 0.5;
+    if (u < -0.5 || v < -0.5 || u > w - 0.5 || v > h - 0.5) return 1;
+    const i = Math.max(0, Math.min(w - 2, Math.floor(u))), j = Math.max(0, Math.min(h - 2, Math.floor(v))), a = Math.max(0, Math.min(1, u - i)), b = Math.max(0, Math.min(1, v - j)), k = j * w + i;
+    return (gray[k] * (1 - a) + gray[k + 1] * a) * (1 - b) + (gray[k + w] * (1 - a) + gray[k + w + 1] * a) * b;
+  }
+  /** What a sensor says here: 0 black to 1 white, or where the dark part lies for a line tracker. The same for the mat and for the tuning. */
+  sense(kind, x, y, a) {
+    if (kind !== 'line') return Math.max(0, Math.min(1, (this.light(x, y) - this.black) / (this.white - this.black)));
+    let sum = 0, dark = 0; const c = Math.cos(a), s = Math.sin(a), mid = (this.black + this.white) / 2;
+    for (let u = -3.6; u <= 3.61; u += 0.6) { const d = Math.max(0, Math.min(1, (mid - this.light(x - s * u, y + c * u)) / 0.3 + 0.5)); sum += d * u; dark += d; }
+    return dark < 0.05 ? null : Math.max(-1, Math.min(1, sum / dark / 2.4));
+  }
+  /* ---------- Finding the line ---------- */
+  /** For every 2 mm: how deep inside the dark part it is, and how far from the dark part, in centimetres. */
+  map() {
+    const q = Stage.CELL, nw = this.nw = Math.max(4, Math.ceil(this.W / q)), nh = this.nh = Math.max(4, Math.ceil(this.H / q)), dark = new Uint8Array(nw * nh);
+    for (let j = 0; j < nh; j++) for (let i = 0; i < nw; i++) dark[j * nw + i] = this.light((i + 0.5) * q - this.W / 2, (j + 0.5) * q - this.H / 2) < 0.5 ? 1 : 0;
+    const far = is => {                                          // distance to the nearest cell that is "is", in two sweeps
+      const d = new Float32Array(nw * nh), S = Math.SQRT2; for (let k = 0; k < d.length; k++) d[k] = dark[k] === is ? 0 : 1e4;
+      const get = (i, j) => i < 0 || j < 0 || i >= nw || j >= nh ? 1e4 : d[j * nw + i];
+      for (let j = 0; j < nh; j++) for (let i = 0; i < nw; i++) { const k = j * nw + i; d[k] = Math.min(d[k], get(i - 1, j) + 1, get(i, j - 1) + 1, get(i - 1, j - 1) + S, get(i + 1, j - 1) + S); }
+      for (let j = nh - 1; j >= 0; j--) for (let i = nw - 1; i >= 0; i--) { const k = j * nw + i; d[k] = Math.min(d[k], get(i + 1, j) + 1, get(i, j + 1) + 1, get(i + 1, j + 1) + S, get(i - 1, j + 1) + S); }
+      for (let k = 0; k < d.length; k++) d[k] = d[k] ? (d[k] - 0.5) * q : 0; return d;
+    };
+    this.inside = far(0); this.outside = far(1);
+  }
+  look(field, x, y, none) {
+    const u = (x + this.W / 2) / Stage.CELL - 0.5, v = (y + this.H / 2) / Stage.CELL - 0.5, i = Math.floor(u), j = Math.floor(v), { nw } = this;
+    if (i < 0 || j < 0 || i >= nw - 1 || j >= this.nh - 1) return none;
+    const a = u - i, b = v - j, k = j * nw + i; return (field[k] * (1 - a) + field[k + 1] * a) * (1 - b) + (field[k + nw] * (1 - a) + field[k + nw + 1] * a) * b;
+  }
+  deep(x, y) { return this.look(this.inside, x, y, 0); }
+  /** How far the nearest dark spot is. */
+  off(x, y) { return this.look(this.outside, x, y, 50); }
+  /** The deepest dark spot around here: the middle of a line, if there is one. */
+  settle(x, y, reach) {
+    let best = null, top = 0.25; for (let v = -reach; v <= reach; v += 0.2) for (let u = -reach; u <= reach; u += 0.2) { const r = Math.hypot(u, v); if (r > reach) continue; const d = this.deep(x + u, y + v) - r * 0.02; if (d > top) { top = d; best = [x + u, y + v]; } }
+    return best;
+  }
+  /** Walk along the middle of the dark line, from here in this direction, until it ends or comes back to where it began. */
+  walk(x, y, dir, half) {
+    const out = [[x, y]], R = Math.max(0.8, half * 1.1), most = (this.W + this.H) * 12 / R; let thick = 0;
+    for (let n = 0; n < most; n++) {
+      let best = -1, to = 0;
+      for (let k = 0; k <= 50; k++) {
+        const a = (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.09, c = Math.cos(dir + a), s = Math.sin(dir + a), d = this.deep(x + c * R, y + s * R), m = this.deep(x + c * R / 2, y + s * R / 2); if (d < half * 0.3 || m < half * 0.3) continue;
+        const e = this.deep(x + c * R * 1.8, y + s * R * 1.8), score = Math.min(1, d / half) + Math.min(1, m / half) * 0.4 + Math.min(1, e / half) * 0.8 - Math.abs(a) * 0.42; if (score > best) { best = score; to = dir + a; }
+      }
+      if (best < 0) return { pts: out, end: true };
+      let nx = x + Math.cos(to) * R, ny = y + Math.sin(to) * R; const px = -Math.sin(to), py = Math.cos(to); let top = 0, by = 0;
+      for (let u = -half; u <= half; u += 0.1) { const d = Math.min(half * 1.15, this.deep(nx + px * u, ny + py * u)) - Math.abs(u) * 0.12; if (d > top) { top = d; by = u; } }      // back to the middle of the line
+      nx += px * by; ny += py * by; dir = Math.atan2(ny - y, nx - x); x = nx; y = ny;
+      thick = this.deep(x, y) > half * 2 ? thick + R : 0; if (thick > half * 5) { out.length = Math.max(1, out.length - Math.floor(thick / R)); return { pts: out, end: true }; }      // this is a dark area, not a line
+      // back on its own way, in the same direction? Then this is a loop, and what came before it was a tail
+      const c = Math.cos(dir), v = Math.sin(dir), near = Math.max(0.45, half * 0.6);
+      for (let j = 0; j < out.length - 13 / R; j++) {
+        const [ax, ay] = out[j], [bx, by] = out[j + 1], dx = bx - ax, dy = by - ay, l = Math.hypot(dx, dy), t = ((x - ax) * dx + (y - ay) * dy) / l / l; if (t < 0 || t > 1.05 || (dx * c + dy * v) / l < 0.75) continue;
+        if (Math.abs((x - ax) * dy - (y - ay) * dx) / l < near) return { pts: [...out.slice(j + 1), [...out[j + 1]]], end: false };
+      }
+      out.push([x, y]);
+    }
+    return { pts: out, end: true };
+  }
+  /** The whole line through this spot, or null. */
+  trace(x, y, reach = 1.5) {
+    const at = this.settle(x, y, reach); if (!at) return null;
+    let half = this.deep(...at); if (half < 0.25 || half > 4) return null;
+    let dir = 0, top = -1; for (let a = 0; a < Math.PI; a += 0.05) { let d = 0; for (const r of [-2.4, -1.6, -0.8, 0.8, 1.6, 2.4]) d += Math.min(half, this.deep(at[0] + Math.cos(a) * r * Math.max(1, half), at[1] + Math.sin(a) * r * Math.max(1, half))); if (d > top) { top = d; dir = a; } }
+    if (top < half * 2.4) return null;
+    let { pts, end } = this.walk(...at, dir, half);
+    if (end) { const back = this.walk(...at, dir + Math.PI, half); pts = back.end ? [...back.pts.reverse(), ...pts.slice(1)] : back.pts; }
+    return pts.length > 3 ? { pts, half } : null;
+  }
+  /** Look over the whole stage for the best line: long, and round if possible. */
+  search() {
+    const seen = [], q = 7; let best = null, top = 14;
+    for (let y = -this.H / 2 + 2; y < this.H / 2; y += q) for (let x = -this.W / 2 + 2; x < this.W / 2; x += q) {
+      const at = this.off(x, y) < 5 && this.settle(x, y, 5.5); if (!at || seen.some(s => Lines.off([s], ...at) < 1.5)) continue;
+      const t = this.trace(...at, 0.5); if (!t) continue; seen.push(t.pts); if (seen.length > 60) return best;
+      const [a, b] = [t.pts[0], t.pts[t.pts.length - 1]], long = Lines.length(t.pts), worth = long * (Math.hypot(a[0] - b[0], a[1] - b[1]) < 1.5 && long > 40 ? 2 : 1); if (worth > top) { top = worth; best = t; }
+    }
+    return best;
+  }
+  /** Take the line under this spot, or else the best one, and measure it. */
+  find(x, y) {
+    const t = x !== undefined && this.off(x, y) < 3 && this.trace(x, y, 4) || (x !== undefined && this.line ? null : this.search()); if (!t || Lines.length(t.pts) < 14) return !!this.line;
+    this.line = Lines.tidy(t.pts); this.edits++;
+    // how dark the middle is, how light the floor beside it, and how wide it is in between
+    const mids = [], sides = [], halves = [], edges = [], n = Math.min(240, Math.round(Lines.length(this.line))), pick = (l, p) => l.sort((a, b) => a - b)[Math.floor(l.length * p)], cut = [];
+    for (let i = 1; i < n; i++) { const [px, py, a] = Lines.along(this.line, i * Lines.length(this.line) / n), row = u => this.light(px - Math.sin(a) * u, py + Math.cos(a) * u); mids.push(row(0)); sides.push(row(t.half * 2.6 + 0.6), row(-t.half * 2.6 - 0.6)); cut.push(row); }
+    this.black = Math.min(0.6, pick(mids, 0.5)); this.white = Math.max(this.black + 0.2, pick(sides, 0.6));
+    const cross = (row, s, level) => { for (let u = 0; u < t.half * 2.6 + 0.6; u += 0.05) if ((row(u * s) - this.black) / (this.white - this.black) > level) return u; return null; };
+    for (const row of cut) for (const s of [-1, 1]) { const m = cross(row, s, 0.5), lo = cross(row, s, 0.15), hi = cross(row, s, 0.85); if (m !== null) halves.push(m); if (hi !== null && lo !== null) edges.push((hi - lo) / 0.7); }
+    if (halves.length > 8) this.half = Math.max(0.3, pick(halves, 0.5)); if (edges.length > 8) this.edge = Math.max(0.3, Math.min(2, pick(edges, 0.5)));
+    return true;
+  }
+  /** The map for tuning. It reads the picture itself, so other lines and drawings on the stage count too. */
+  course() {
+    const c = new Course([this.line], this.line, { half: this.half, edge: this.edge }); c.picture = this;
+    const out = this.half + this.edge / 2 + 0.7;
+    for (let i = 0; i < c.n; i++) { if (Math.abs(c.bend[i]) > 0.4) continue; const [x, y] = c.pts[i], a = c.dir[i]; if ([-1, 1].some(s => this.sense('light', x - Math.sin(a) * out * s, y + Math.cos(a) * out * s) < 0.5)) for (const k of [-1, 0, 1]) { const j = c.closed ? (i + k + c.n) % c.n : i + k; if (j >= 0 && j < c.n) c.busy[j] = true; } }       // something dark beside the line
+    return c;
+  }
+}
 
 /* ==========================================================================
    The robots seen from above. Original drawings, one per kit. Units are
@@ -2407,6 +2582,7 @@ function toggleLine() {
     S.note = { bad: true, text: 'Show the sensor the line first: under Wall stop, line and PID, hold it over the line and press Black, then over the floor and press White.' }; return;
   }
   S.homing = null; S.note = null; S.chart = [];
+  if (practising() && floor.stage && !floor.lines.length && floor.off > 2) { S.note = { bad: true, text: 'There is no clear dark line here. Drag the robot onto a line first.' }; return; }
   if (practising() && floor.off > 2) { floor.toLine(); S.note = { text: 'The robot was put on the line to start.' }; }
   if (S.guard && canPrefer() && farEyes().every(e => SENSORS.both.name === e.name)) { S.guard = false; S.block = 1; S.near = null; S.note = { text: 'This sensor does one job at a time, so wall stop is off while the robot follows the line.' }; }
   if (S.map && S.map.key !== floor.linesKey) { forgetTune(); S.note = { text: 'The line changed, so the tuned values are gone. Press Tune for this line again.' }; }
@@ -2454,7 +2630,7 @@ function feel(now) {
 /* ---------- Tune for this line ---------- */
 /** Move the robot along its map and look up what comes next. */
 function mapHint(where, eye, sense, t) {
-  const { roles, reversed } = { roles: rolesNow(), reversed: wiring().reversed }, m = S.map, side = eye.type === 'line' ? 0 : t.side === 'right' ? Lines.HALF : -Lines.HALF;
+  const { roles, reversed } = { roles: rolesNow(), reversed: wiring().reversed }, m = S.map, side = eye.type === 'line' ? 0 : t.side === 'right' ? floor.half : -floor.half;
   if (!m || m.key !== floor.linesKey) { S.line.where = null; return null; }
   const rolled = ['left', 'right'].map(r => { const p = roles.indexOf(r); return (sense.motion[p]?.pos || 0) * (reversed[p] ? -1 : 1) * 0.05; }), was = S.line.rolled || rolled; S.line.rolled = rolled;
   where.move(rolled[0] - was[0], rolled[1] - was[1]);
@@ -2473,11 +2649,15 @@ async function tuneLine() {
   if (!practising()) { S.note = { bad: true, text: 'Tuning works on the practice mat for now. Disconnect the robot and press Practise without a robot.' }; return; }
   const why = whyNoLine(), t = tuning(), driver = S.driver; if (why) { S.note = { bad: true, text: why }; return; }
   if (S.map) forgetTune();
-  halt(); floor.toLine(); S.note = null;
+  halt(); S.note = null;
+  const own = floor.stage, eyeAt = () => [floor.x + Math.cos(floor.a) * floor.nose, floor.y + Math.sin(floor.a) * floor.nose];
+  if (own && !own.find(...eyeAt())) { S.note = { bad: true, text: 'There is no clear dark line on this stage. Drag the robot onto a line, then try again.' }; return; }
+  if (own) { useTones(); if (floor.tight()) { S.note = { bad: true, text: 'This line runs so close to the walls that the robot would touch them. Press Change my stage and untick the walls, or make the stage bigger.' }; return; } }
+  floor.toLine();
   const job = S.tuning = { share: 0 }, strokes = floor.lines, main = strokes.find(s => Lines.length(s) > 12); if (!main) { S.tuning = null; S.note = { bad: true, text: 'Draw a longer line first.' }; return; }
   const key = floor.linesKey, kind = lineEye()?.type === 'line' ? 'line' : 'light', bot = { v: 50, track: floor.model.track, nose: floor.nose, every: 0.033, delay: 0.04, lag: 0.06 };
   S.tuned = { busy: true, text: 'Measuring the line and its corners' }; renderTuned(); await wait(60);
-  const course = new Course(strokes, main); S.tuned.course = course; S.tuned.text = `${course.say()} Trying PID and speed values.`; renderTuned();
+  const course = own ? own.course() : new Course(strokes, main); S.tuned.course = course; S.tuned.text = `${course.say()} Trying PID and speed values.`; renderTuned();
   const was = Tuner.run(course, bot, kind, { side: t.side, speed: t.speed, corner: t.corner ?? t.speed, pid: linePid(lineEye()) }, { plain: true });
   const best = await Tuner.search(course, bot, kind, share => { job.share = share; $('tunedBar').value = share; return S.tuning === job && S.driver === driver && floor.linesKey === key; });
   const stopped = S.tuning !== job; if (!stopped) S.tuning = null;                // Space during the last tries must not start the robot either
@@ -2608,7 +2788,7 @@ async function connect(way) {
     S.driver = driver; S.robot = info; S.sent = kit().ports.map(() => 0); S.angles = []; S.zero = []; S.trim = []; S.hold = []; S.guard = false; S.chart = []; S.sampled = 0; S.sampledAt = 0;
     halt();
     if (way) S.hornDue = true;               // a beep from the robot confirms the link
-    else { floor.reset(); floor.felt = 0; floor.real = []; floor.turned = []; driver.onhorn = practiceHorn; Object.assign(tuning(), { kept: [tuning().black, tuning().white], black: 8, white: 92 }); }
+    else { floor.reset(); floor.felt = 0; floor.real = []; floor.turned = []; driver.onhorn = practiceHorn; Object.assign(tuning(), { kept: [tuning().black, tuning().white], black: floor.tones[0], white: floor.tones[1] }); }
     converse(driver);
   } catch (e) {
     try { await (driver || pipe)?.close(); } catch {}
@@ -3124,15 +3304,25 @@ const floor = {
   tool: { x1: 0.5, x2: 0.5 },                 // how far claws and arms have moved, 0 to 1
   lean: { pitch: 0, roll: 0 }, pull: null, was: 0, real: [], turned: [], weak: false, felt: 0, loud: 0,  // practice motors: true speed and angle, and one that can be made weak
   get model() { return Robots.ALL[settings.kit]; },
-  get scale() { return this.model.rails ? 5 : settings.wide ? 4 : 6; },              // pixels per centimetre on the practice mat
+  /** The user's own picture, when it is on the mat. */
+  get stage() { return settings.track === 'stage' && !this.model.rails ? ownStage.read : null; },
+  get scale() { const s = this.stage; return s ? Math.min((this.w - 36) / s.W, (this.h - 36) / s.H) : this.model.rails ? 5 : settings.wide ? 4 : 6; },              // pixels per centimetre on the practice mat
+  /** Width and height of the mat in centimetres. */
+  get mat() { const s = this.stage; return s ? [s.W, s.H] : [(this.w - 36) / this.scale, (this.h - 36) / this.scale]; },
+  get walls() { return !this.stage || ownStage.walls; },
+  get half() { return this.stage?.half ?? Lines.HALF; },          // half the width of the line
+  /** What a light sensor says over the line and over the floor. */
+  get tones() { const s = this.stage; return s?.line ? [s.black, s.white].map(v => Math.round((8 + 84 * v) * 10) / 10) : [8, 92]; },
   reset() {
     const steers = rolesNow().some(r => r === 'left' || r === 'right');
     this.x = this.y = this.along = 0; this.a = steers ? -Math.PI / 2 : 0;
+    if (this.stage) { if (ownStage.start) [this.x, this.y, this.a] = ownStage.start; else this.toLine(); }
   },
   /** The black loop on the mat, in centimetres. */
   get track() { const mw = this.w - 36, mh = this.h - 36, k = this.scale; return { W: mw * 0.76 / k, H: mh * 0.6 / k }; },
   /** The strokes on the mat now. Worked out again only when something changed. */
   get lines() {
+    const s = this.stage; if (s) { const key = `stage ${ownStage.id} ${s.edits}`; if (key !== this.linesKey) { this.linesKey = key; this.made = { fit: 1, strokes: s.line ? [s.line] : [] }; } return this.made.strokes; }
     const key = [settings.track, this.w, this.h, this.scale, ownLine.strokes.length, ownLine.edits].join();
     if (key !== this.linesKey) { this.linesKey = key; this.made = Lines.make(settings.track, (this.w - 36) / this.scale, (this.h - 36) / this.scale, ownLine.strokes); }
     return this.made.strokes;
@@ -3140,12 +3330,14 @@ const floor = {
   get nose() { return this.model.size[1] / 2 - 2; },             // the line sensor sits just behind the front
   toLine() {
     const strokes = this.lines, line = strokes.find(s => Lines.length(s) > 12) || strokes[0]; if (!line) return;
-    const side = lineEye()?.type === 'line' ? 0 : tuning().side === 'right' ? Lines.HALF : -Lines.HALF, all = Lines.length(line);
+    const side = lineEye()?.type === 'line' ? 0 : tuning().side === 'right' ? this.half : -this.half, all = Lines.length(line);
     const pose = s => { const [x, y, a] = Lines.along(line, s), cx = x - Math.cos(a) * this.nose - Math.sin(a) * side, cy = y - Math.sin(a) * this.nose + Math.cos(a) * side, [X, Y] = this.room(a); return { x: cx, y: cy, a, fits: Math.abs(cx) <= X && Math.abs(cy) <= Y, straight: Math.abs(Math.sin(Lines.along(line, s + 5)[2] - a)) < 0.3 }; };
     let best = null;                          // the first straight bit where the whole robot fits on the mat
     for (let s = 1; s < all && !best?.straight; s += 1) { const p = pose(s); if (p.fits && (p.straight || !best)) best = p; }
     ({ x: this.x, y: this.y, a: this.a } = best || pose(1));
   },
+  /** Would the robot touch a wall while it follows this line? */
+  tight() { if (!this.walls) return false; const line = this.lines[0], all = Lines.length(line); let bad = 0, n = 0; for (let s = 1; s < all; s += 2) { const [x, y, a] = Lines.along(line, s), [X, Y] = this.room(a); n++; if (Math.abs(x - Math.cos(a) * this.nose) > X + 0.5 || Math.abs(y - Math.sin(a) * this.nose) > Y + 0.5) bad++; } return bad > n * 0.02; },
   /** Practice motors take a moment to follow, like real ones. Returns what they really do. */
   drag(speeds, dt) {
     return speeds.map((want, p) => {
@@ -3161,10 +3353,10 @@ const floor = {
     this.felt = now;
     const cos = Math.cos(this.a), sin = Math.sin(this.a), nose = this.nose, front = this.model.size[1] / 2;
     const sx = this.x + cos * nose, sy = this.y + sin * nose;
-    const off = this.off = this.model.rails ? 0 : Lines.off(this.lines, sx, sy);
-    const light = 8 + 84 * Math.max(0, Math.min(1, (off - Lines.HALF + 0.6) / 1.2));
-    const X = (this.w / 2 - 18) / this.scale, Y = (this.h / 2 - 18) / this.scale, fx = this.x + cos * front, fy = this.y + sin * front;
-    const near = this.model.rails ? Infinity : Math.max(0, Math.min(cos > 0.001 ? (X - fx) / cos : cos < -0.001 ? (-X - fx) / cos : Infinity, sin > 0.001 ? (Y - fy) / sin : sin < -0.001 ? (-Y - fy) / sin : Infinity));
+    const own = this.stage, off = this.off = this.model.rails ? 0 : own ? own.off(sx, sy) : Lines.off(this.lines, sx, sy);
+    const light = own ? Math.round((8 + 84 * own.light(sx, sy)) * 10) / 10 : 8 + 84 * Math.max(0, Math.min(1, (off - Lines.HALF + 0.6) / 1.2));
+    const [X, Y] = this.mat.map(v => v / 2), fx = this.x + cos * front, fy = this.y + sin * front;
+    const near = this.model.rails || !this.walls ? Infinity : Math.max(0, Math.min(cos > 0.001 ? (X - fx) / cos : cos < -0.001 ? (-X - fx) / cos : Infinity, sin > 0.001 ? (Y - fy) / sin : sin < -0.001 ? (-Y - fy) / sin : Infinity));
     const on = matSensors(), turn = ((this.a * 180 / Math.PI + 90) % 360 + 540) % 360 - 180;
     const { pitch, roll } = this.lean, feels = { light, touch: near < 1 ? 1 : 0, angle: turn, tilt: pitch > 15 ? 3 : pitch < -15 ? 9 : roll > 15 ? 5 : roll < -15 ? 7 : 0, sound: now < this.loud ? 85 : 6, temp: 21.5, seen: 0, speed: this.real[0] || 0, level: 40, line: this.tracker(sx, sy, cos, sin) };
     S.driver.both = on.some(e => SENSORS[e.key].both);
@@ -3179,11 +3371,12 @@ const floor = {
   },
   /** How far from the middle of the mat the robot can be, facing this way. */
   room(a) {
-    const c = Math.abs(Math.cos(a)), q = Math.abs(Math.sin(a)), long = this.model.size[1] / 2, wide = this.model.size[0] / 2;
-    return [Math.max(4, (this.w / 2 - 18) / this.scale - c * long - q * wide), Math.max(4, (this.h / 2 - 18) / this.scale - q * long - c * wide)];
+    const c = Math.abs(Math.cos(a)), q = Math.abs(Math.sin(a)), long = this.model.size[1] / 2, wide = this.model.size[0] / 2, [W, H] = this.mat; if (!this.walls) return [W / 2, H / 2];
+    return [Math.max(4, W / 2 - c * long - q * wide), Math.max(4, H / 2 - q * long - c * wide)];
   },
   /** A line tracker: a row of eyes across the robot. Says where the dark part lies, -1 left to 1 right. */
   tracker(sx, sy, cos, sin) {
+    if (this.stage) return this.stage.sense('line', sx, sy, this.a);
     let sum = 0, dark = 0;
     for (let u = -3.6; u <= 3.61; u += 0.6) { const d = Math.max(0, Math.min(1, (Lines.HALF - Lines.off(this.lines, sx - sin * u, sy + cos * u) + 0.3) / 0.6)); sum += d * u; dark += d; }
     return dark < 0.05 ? null : Math.max(-1, Math.min(1, sum / dark / 2.4));
@@ -3231,13 +3424,14 @@ const floor = {
       put(this.along, () => this.robot(g, true, speeds));
       return;
     }
-    // a printed mat with a line track
+    // a printed mat with a line track, or the user's own stage
+    const own = this.stage; if (own) { g.fillStyle = '#d3d9db'; g.fillRect(-mw / 2, -mh / 2, mw, mh); g.imageSmoothingQuality = 'high'; g.drawImage(ownStage.img, -own.W * k / 2, -own.H * k / 2, own.W * k, own.H * k); }
     g.lineWidth = Lines.HALF * 2 * k; g.strokeStyle = '#2c3338'; g.lineJoin = g.lineCap = 'round';
-    for (const s of this.lines) { g.beginPath(); s.forEach(([x, y], i) => i ? g.lineTo(x * k, y * k) : g.moveTo(x * k, y * k)); if (s.length === 1) g.lineTo(s[0][0] * k + 0.01, s[0][1] * k); g.stroke(); }
+    if (!own) for (const s of this.lines) { g.beginPath(); s.forEach(([x, y], i) => i ? g.lineTo(x * k, y * k) : g.moveTo(x * k, y * k)); if (s.length === 1) g.lineTo(s[0][0] * k + 0.01, s[0][1] * k); g.stroke(); }
     if (S.tuned?.course && !Pen.on) this.showCourse(g, k);
     if (settings.track === 'oval') { g.fillStyle = '#e8c338'; g.fillRect(-26, mh * 0.3 - 18, 7, 36); g.fillStyle = '#3c8d4d'; g.fillRect(19, mh * 0.3 - 18, 7, 36); }
     g.lineJoin = 'miter'; g.lineCap = 'butt';
-    g.lineWidth = 6; g.strokeStyle = '#7d878d'; g.strokeRect(-mw / 2 + 3, -mh / 2 + 3, mw - 6, mh - 6);      // walls
+    const [WW, HH] = own ? [own.W * k + 12, own.H * k + 12] : [mw, mh]; g.lineWidth = this.walls ? 6 : 1; g.strokeStyle = '#7d878d'; g.strokeRect(-WW / 2 + 3, -HH / 2 + 3, WW - 6, HH - 6);      // walls
     if (Pen.on) { Pen.draw(g, k, mw, mh); g.globalAlpha = 0.25; }
     g.translate(this.x * k, this.y * k); g.rotate(this.a + Math.PI / 2); g.scale(k, k);
     if (S.guard) {                           // the distance sensor's view
@@ -3245,7 +3439,7 @@ const floor = {
       g.fillStyle = S.block === 0 ? 'rgb(194 25 28 / .28)' : S.block < 1 ? 'rgb(224 138 30 / .26)' : 'rgb(10 99 168 / .13)';
       g.beginPath(); g.moveTo(-1, -front); g.lineTo(-1 - far * 0.13, -front - far); g.lineTo(1 + far * 0.13, -front - far); g.lineTo(1, -front); g.fill();
     }
-    this.robot(g, true, speeds); g.globalAlpha = 1;
+    this.robot(g, true, speeds); g.globalAlpha = 1; if (!Pen.on) Hand.draw(g, k);
     if (S.line || S.calibrating) { g.beginPath(); g.arc(0, -this.nose, 0.9, 0, 7); g.fillStyle = 'rgb(255 70 60 / .75)'; g.fill(); g.lineWidth = 0.2; g.strokeStyle = '#fff'; g.stroke(); }
   },
   /** The measured line: green where the robot may go fast, orange where it slows down, and every corner with its angle. */
@@ -3335,10 +3529,93 @@ function renderLineTools() {
   if (!can && Pen.on) Pen.close();
   $('lineTools').hidden = !can || Pen.on; $('penTools').hidden = $('penHint').hidden = !Pen.on; $('robotTools').hidden = Pen.on;
   document.querySelector('.floor').classList.toggle('pen', Pen.on);
-  $('trackPick').value = settings.track; $('wideMat').checked = settings.wide;
+  const own = [...$('trackPick').options].find(o => o.value === 'stage'); own.hidden = own.disabled = !ownStage.read;
+  $('trackPick').value = settings.track; $('wideMat').checked = settings.wide; $('wideMat').parentElement.hidden = settings.track === 'stage'; setText($('btnStage'), ownStage.read ? 'Change my stage' : 'Use my own stage');
+  const s = floor.stage; document.querySelector('.floor').style.minHeight = s && practising() ? `${Math.round(Math.max(400, Math.min(innerHeight * 0.74, (floor.w - 36) * s.H / s.W + 36)))}px` : '';
   setText($('btnPen'), ownLine.strokes.length ? 'Change my line' : 'Draw my own line');
   $('penUndo').disabled = !Pen.past.length; $('penClear').disabled = !ownLine.strokes.length;
 }
+
+/* ---------- Moving the robot on the practice mat by hand ---------- */
+const Hand = {
+  on: null, over: null,
+  get can() { return practising() && !floor.model.rails && !Pen.on; },
+  spot(e) { const r = floor.canvas.getBoundingClientRect(), k = floor.scale; return [(e.clientX - r.left - r.width / 2) / k, (e.clientY - r.top - r.height / 2) / k]; },
+  get far() { return floor.model.size[1] / 2 + 22 / floor.scale; },                      // where the round turning handle is, ahead of the robot
+  /** What is under the pointer: the robot, its turning handle, or nothing. */
+  hit([x, y]) {
+    const { x: X, y: Y, a, model } = floor, k = floor.scale, ahead = (x - X) * Math.cos(a) + (y - Y) * Math.sin(a), aside = -(x - X) * Math.sin(a) + (y - Y) * Math.cos(a);
+    if (Math.hypot(ahead - this.far, aside) * k < 15) return 'turn';
+    return Math.abs(ahead) < Math.max(model.size[1] / 2, 12 / k) && Math.abs(aside) < Math.max(model.size[0] / 2, 12 / k) ? 'move' : null;
+  },
+  down(e) {
+    if (!this.can) return false; const p = this.spot(e), what = this.hit(p); if (!what) return false;
+    halt(); S.note = null; this.on = { what, dx: floor.x - p[0], dy: floor.y - p[1] }; return true;
+  },
+  move(e) {
+    if (!this.can) { this.over = null; floor.canvas.style.cursor = ''; return; }
+    const p = this.spot(e), { on } = this; this.over = on?.what || this.hit(p); floor.canvas.style.cursor = on ? 'grabbing' : this.over ? 'grab' : ''; if (!on) return;
+    if (on.what === 'turn') { const a = Math.atan2(p[1] - floor.y, p[0] - floor.x), q = Math.round(a / (Math.PI / 4)) * Math.PI / 4; floor.a = Math.abs(a - q) < 0.06 ? q : a; } else { floor.x = p[0] + on.dx; floor.y = p[1] + on.dy; }
+    const [X, Y] = floor.room(floor.a); floor.x = Math.max(-X, Math.min(X, floor.x)); floor.y = Math.max(-Y, Math.min(Y, floor.y));
+  },
+  up() { if (!this.on) return; this.on = null; if (floor.stage) { ownStage.start = [floor.x, floor.y, floor.a].map(v => +v.toFixed(3)); ownStage.keep(); } },
+  draw(g, k) {
+    if (!this.over && !this.on || !this.can) return; const y = -this.far, r = 7 / k;
+    g.lineWidth = 2 / k; g.strokeStyle = '#0a63a8'; g.beginPath(); g.moveTo(0, -floor.model.size[1] / 2); g.lineTo(0, y + r); g.stroke(); g.beginPath(); g.arc(0, y, r, 0, 7); g.fillStyle = this.over === 'turn' ? '#0a63a8' : '#fff'; g.fill(); g.stroke();
+  },
+};
+
+/* ---------- The user's own stage: a picture on the practice mat. It never leaves this browser ---------- */
+const ownStage = {
+  read: null, img: null, url: '', walls: true, start: null, id: 0,
+  /** Take a picture as the stage: read it for the sensors and look for its line. */
+  take(img, { url, wide, walls, start = null }) {
+    const c = document.createElement('canvas'), k = Math.min(1, 1600 / Math.max(img.width, img.height), wide * 10 / img.width); c.width = Math.max(8, Math.round(img.width * k)); c.height = Math.max(8, Math.round(img.height * k));
+    const g = c.getContext('2d', { willReadFrequently: true }); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.imageSmoothingQuality = 'high'; g.drawImage(img, 0, 0, c.width, c.height);
+    const d = g.getImageData(0, 0, c.width, c.height).data, gray = new Float32Array(c.width * c.height); for (let i = 0; i < gray.length; i++) gray[i] = (d[i * 4] * 0.299 + d[i * 4 + 1] * 0.587 + d[i * 4 + 2] * 0.114) / 255;
+    Object.assign(this, { img, url, walls, start, id: this.id + 1, read: new Stage(gray, c.width, c.height, wide) }); this.read.find();
+  },
+  keep() { const { url, walls, start, read } = this; localStorage.setItem('ev3joy.stage', JSON.stringify({ url, walls, start, wide: read.W })); },
+  drop() { Object.assign(this, { read: null, img: null, url: '', start: null }); Store.drop('stage'); },
+};
+{ const saved = Store.load('stage', null); if (saved?.url) { const img = new Image(); img.onload = () => { ownStage.take(img, saved); if (settings.track === 'stage') { useTones(); if (practising()) floor.reset(); } renderLineTools(); }; img.src = saved.url; } else if (settings.track === 'stage') settings.track = 'oval'; }
+/** In practice mode the program knows how dark the line and the floor of this mat are. */
+function useTones() { if (practising()) { const t = tuning(); [t.black, t.white] = floor.tones; loadSense(); } }
+const stageBox = {
+  source: null, turn: 0, out: null,
+  open() {
+    S.down.clear(); halt(); const has = !!ownStage.read; this.source = has ? ownStage.img : null; this.turn = 0; this.fresh = false; $('stageFile').value = '';
+    $('stageTools').hidden = !has; $('stageUse').disabled = !has; $('stageDelete').hidden = !has; $('stageWide').value = has ? +ownStage.read.W.toFixed(1) : ''; $('stageWalls').checked = ownStage.walls; setText($('stageNote'), '');
+    $('stageBox').showModal(); if (has) this.render();
+  },
+  async load(file) {
+    const bad = text => { setText($('stageNote'), text); }; setText($('stageNote'), '');
+    if (/pdf$/i.test(file.type) || /\.pdf$/i.test(file.name)) return bad('That is a PDF. Open it, take a screenshot of the mat or save it as a PNG or JPG picture, and choose that.');
+    const url = URL.createObjectURL(file), img = new Image(); try { await new Promise((ok, no) => { img.onload = ok; img.onerror = no; img.src = url; }); if (!img.naturalWidth) throw 0; } catch { URL.revokeObjectURL(url); return bad('This browser cannot open that file as a picture. Choose a JPG or PNG.'); }
+    if (Math.min(img.naturalWidth, img.naturalHeight) < 60) { URL.revokeObjectURL(url); return bad('That picture is too small to drive on. Choose a bigger one.'); }
+    const k = Math.min(1, 1800 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.imageSmoothingQuality = 'high'; g.drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+    this.source = c; this.turn = 0; this.fresh = true; const shape = c.width / c.height; $('stageWide').value = shape > 1.95 && shape < 2.2 ? 236 : shape < 1 ? 80 : 120;      // the usual size of a competition mat
+    $('stageTools').hidden = false; this.render();
+  },
+  get wide() { const v = +$('stageWide').value; return v >= 30 && v <= 600 ? v : null; },
+  render() {
+    const { source, turn } = this; if (!source) return; const side = turn % 2, c = this.out = document.createElement('canvas'); c.width = side ? source.height : source.width; c.height = side ? source.width : source.height;
+    const g = c.getContext('2d'); g.translate(c.width / 2, c.height / 2); g.rotate(turn * Math.PI / 2); g.drawImage(source, -source.width / 2, -source.height / 2);
+    const v = $('stageView'), W = 640, H = Math.round(Math.min(420, W * c.height / c.width)), q = v.getContext('2d'), s = Math.min(W / c.width, H / c.height), { wide } = this; v.width = W; v.height = H; q.imageSmoothingQuality = 'high'; q.drawImage(c, (W - c.width * s) / 2, (H - c.height * s) / 2, c.width * s, c.height * s);
+    $('stageUse').disabled = !wide; setText($('stageHigh'), wide ? `Height: ${Math.round(wide * c.height / c.width)} cm` : 'Type a width from 30 to 600 cm.');
+    if (wide) { const k = c.width * s / wide; q.translate(W / 2, H / 2); q.scale(k, k); floor.robot(q, true, []); }
+  },
+  use() {
+    const { wide, out, turn } = this; if (!out || !wide) return; const same = !this.fresh && !turn, walls = $('stageWalls').checked; forgetTune(); if (Pen.on) Pen.close();
+    let url = same ? ownStage.url : ''; if (!url) for (const q of [0.88, 0.7]) { url = out.toDataURL('image/webp', q); if (url.length < 2.5e6) break; }
+    ownStage.take(out, { url, wide, walls, start: same && wide === ownStage.read?.W ? ownStage.start : null });
+    settings.track = 'stage'; saveSettings(); $('stageBox').close(); useTones(); renderLineTools(); if (practising()) floor.reset();
+    S.note = { text: `Your stage is on the mat. ${ownStage.read.line ? 'The robot is on the longest line.' : 'It has no clear dark line, but you can drive on it.'} Drag the robot to put it somewhere else.` };
+    try { ownStage.keep(); } catch { S.note = { text: 'Your stage is on the mat, but this browser has no room to remember it for next time.' }; }
+  },
+  drop() { forgetTune(); halt(); ownStage.drop(); if (settings.track === 'stage') settings.track = 'oval'; saveSettings(); useTones(); renderLineTools(); if (practising()) floor.reset(); $('stageBox').close(); },
+};
 
 /* ---------- A photo of the user's own robot instead of the drawing. It never leaves this browser ---------- */
 const photos = {};                           // kit -> { img, url, long: length on the mat in cm, off: the drawing is shown instead }
@@ -3475,16 +3752,19 @@ $('btnStop').onclick = halt;
 $('trackPick').append(...Object.entries(Lines.NAMES).map(([k, n]) => new Option(n, k)));
 $('trackPick').onchange = e => {
   halt(); if (e.target.value === 'own' && !ownLine.strokes.length) return Pen.open();
-  forgetTune(); settings.track = e.target.value; saveSettings(); floor.toLine(); renderLineTools();
+  forgetTune(); settings.track = e.target.value; saveSettings(); useTones(); renderLineTools(); if (floor.stage) floor.reset(); else floor.toLine();
 };
 $('btnPen').onclick = () => Pen.open(); $('penDone').onclick = () => Pen.close(); $('penUndo').onclick = () => Pen.undo();
 $('penClear').onclick = () => Pen.change(all => { all.length = 0; });
+$('btnStage').onclick = () => stageBox.open(); $('stageCancel').onclick = () => $('stageBox').close(); $('stageUse').onclick = () => stageBox.use(); $('stageDelete').onclick = () => stageBox.drop();
+$('stageFile').onchange = e => { if (e.target.files[0]) stageBox.load(e.target.files[0]); };
+$('stageTurn').onclick = () => { stageBox.turn = (stageBox.turn + 1) % 4; stageBox.render(); }; $('stageWide').oninput = () => stageBox.render();
 $('wideMat').onchange = e => { halt(); forgetTune(); settings.wide = e.target.checked; saveSettings(); floor.reset(); };
-floor.canvas.addEventListener('pointerdown', e => { if (Pen.on && e.button === 0) { e.preventDefault(); floor.canvas.setPointerCapture(e.pointerId); Pen.down(e); } });
-floor.canvas.addEventListener('pointermove', e => { if (Pen.on) for (const q of e.getCoalescedEvents?.() || [e]) Pen.move(q); });
-floor.canvas.addEventListener('pointerup', e => { if (Pen.on) Pen.up(e); });
-floor.canvas.addEventListener('pointercancel', () => { Pen.raw = Pen.from = null; });
-floor.canvas.addEventListener('pointerleave', () => { Pen.hover = null; });
+floor.canvas.addEventListener('pointerdown', e => { if (e.button !== 0) return; if (Pen.on) { e.preventDefault(); floor.canvas.setPointerCapture(e.pointerId); Pen.down(e); } else if (Hand.down(e)) { e.preventDefault(); floor.canvas.setPointerCapture(e.pointerId); } });
+floor.canvas.addEventListener('pointermove', e => { if (Pen.on) for (const q of e.getCoalescedEvents?.() || [e]) Pen.move(q); else Hand.move(e); });
+floor.canvas.addEventListener('pointerup', e => { if (Pen.on) Pen.up(e); else Hand.up(); });
+floor.canvas.addEventListener('pointercancel', () => { Pen.raw = Pen.from = null; Hand.up(); });
+floor.canvas.addEventListener('pointerleave', () => { Pen.hover = null; Hand.over = null; });
 $('btnHome').onclick = () => floor.reset();
 $('btnOnLine').onclick = () => { halt(); floor.toLine(); };
 for (const [tab, pane] of [['tabMotors', 'paneMotors'], ['tabSense', 'paneSense']]) $(tab).onclick = () => {
