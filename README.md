@@ -88,6 +88,10 @@ Most kits brake by themselves if the connection drops. WeDo 2.0, NXT, the DUPLO 
 
 The program runs entirely in the browser and uses WebHID, Web Serial, Web Bluetooth and the Gamepad API. Your settings, lines and photos are stored in your own browser.
 
+## License
+
+[MIT](LICENSE), © 2026 DisMan91. The fonts and MicroPython inside the program keep their own licenses, listed below.
+
 ## Credits
 
 - Fonts: Barlow and Silkscreen, SIL Open Font License 1.1
