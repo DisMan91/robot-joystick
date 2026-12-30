@@ -1,3 +1,5 @@
+<img src="logo.svg" width="96" alt="The Robot Joystick logo: a small robot with a joystick for an antenna">
+
 # Robot Joystick
 
 Drive LEGO, MATRIX and Nezha robots with a game controller, a joystick or the keyboard. It is one HTML file for Chrome or Edge, with nothing to install.
@@ -75,7 +77,7 @@ All the details are in the [manual](Robot%20Joystick%20manual.docx).
 
 ## Status and safety
 
-Version 15 was checked on simulated robots and controllers, **not on real hardware**. For your first drive, lift the wheels off the floor and keep Space within reach. If you try it on a real kit, please open an issue and say what worked and what did not.
+Version 17 was checked on simulated robots and controllers, **not on real hardware**. For your first drive, lift the wheels off the floor and keep Space within reach. If you try it on a real kit, please open an issue and say what worked and what did not.
 
 Most kits brake by themselves if the connection drops. WeDo 2.0, NXT, the DUPLO train and train motors on the City hub may keep going, so stay close to them. On the first WeDo, pull the USB cable if a motor keeps running.
 
