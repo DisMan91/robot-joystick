@@ -4,7 +4,7 @@ Drive LEGO, MATRIX and Nezha robots with a game controller, a joystick or the ke
 
 No robot at hand? Practice mode gives you a robot on the screen, with sensors, walls and a line to follow.
 
-![Robot Joystick with the practice EV3 on the mat](screenshot.png)
+![Robot Joystick with a practice SPIKE Prime robot on the mat](screenshot.png)
 
 ## Features
 
@@ -13,6 +13,7 @@ No robot at hand? Practice mode gives you a robot on the screen, with sensors, w
 - **Three driving styles:** one stick, two sticks, or car pedals
 - **Motors and servos:** choose what each port does, reverse it, test it, and send servos back to their start
 - **Live sensor readings** for every port of every kit
+- **Motion sensor ball:** a horizon ball that shows how the robot leans and how far it has turned
 - **Wall stop:** the robot brakes before it hits something
 - **Line following** with your own P, I and D values
 - **Wheel speed control** with PID, for robots that drift or slow down on slopes
@@ -54,7 +55,7 @@ All the details are in the [manual](Robot%20Joystick%20manual.docx).
 | Nezha V2 / Nezha Pro | ✓ | | ✓ |
 | Nezha (first version) | ✓ | | ✓ |
 
-- **Receiver program:** MATRIX and Nezha need a small program on the board. Save it from inside Robot Joystick and put it on the board once.
+- **Receiver program:** MATRIX and Nezha need a small program on the board. Save it from inside Robot Joystick and put it on the board once. If you installed it before version 15, save it again to see how the robot leans. MATRIX Mini (older) does not need this.
 - **Nezha without a cable:** use a second micro:bit, plugged into the computer.
 - **SPIKE Prime:** a small helper program is copied to slot 19 on the hub. It replaces anything already in that slot.
 
@@ -74,7 +75,7 @@ All the details are in the [manual](Robot%20Joystick%20manual.docx).
 
 ## Status and safety
 
-Version 14 was checked on simulated robots and controllers, **not on real hardware**. For your first drive, lift the wheels off the floor and keep Space within reach. If you try it on a real kit, please open an issue and say what worked and what did not.
+Version 15 was checked on simulated robots and controllers, **not on real hardware**. For your first drive, lift the wheels off the floor and keep Space within reach. If you try it on a real kit, please open an issue and say what worked and what did not.
 
 Most kits brake by themselves if the connection drops. WeDo 2.0, NXT, the DUPLO train and train motors on the City hub may keep going, so stay close to them. On the first WeDo, pull the USB cable if a motor keeps running.
 
